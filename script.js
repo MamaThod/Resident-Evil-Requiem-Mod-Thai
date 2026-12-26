@@ -60,6 +60,147 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // --- ระบบแอนิเมชัน Banner แบบ Organic Random Camera + Mouse 3D Parallax (AAA Title Screen) ---
+    const heroHeader = document.querySelector('header');
+    const heroBg = document.querySelector('header .bg');
+    const heroLogoImg = document.querySelector('header .logo img');
+
+    if (heroHeader && heroBg && !prefersReducedMotion) {
+        // สุ่มเฟสเริ่มต้นทุกครั้งที่เข้าเว็บ + ใช้อัตราส่วนความถี่อตรรกยะ ทำให้การเคลื่อนไหวไม่วนซ้ำเดิม
+        const seeds = Array.from({ length: 10 }, () => Math.random() * Math.PI * 2);
+
+        // จุดหมายสุ่มแบบค่อยๆ ลอยเปลี่ยนทิศ (Random Organic Wander)
+        let wanderTarget = { x: 0, y: 0, scale: 1.055, rot: 0 };
+        let wanderCurrent = { x: 0, y: 0, scale: 1.105, rot: 0 }; // เปิดหน้าด้วยการค่อยๆ ซูมคลายอย่างนุ่มนวล
+        let nextWanderIn = 2.8;
+
+        function pickNextWander() {
+            wanderTarget = {
+                x: (Math.random() * 2 - 1) * 0.75,        // % ของความกว้างภาพ
+                y: (Math.random() * 2 - 1) * 0.55,        // % ของความสูงภาพ
+                scale: 1.042 + Math.random() * 0.036,     // ซูมหายใจนุ่มๆ 1.042 - 1.078
+                rot: (Math.random() * 2 - 1) * 0.28,      // เอียงกล้องเบาๆ ±0.28 deg
+            };
+            nextWanderIn = 3.5 + Math.random() * 4.0;
+        }
+
+        // ค่า Parallax จากเมาส์ (นุ่มด้วย Exponential Damping)
+        const mouseTarget = { x: 0, y: 0 };
+        const mouseSmooth = { x: 0, y: 0 };
+
+        window.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch') return;
+            mouseTarget.x = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseTarget.y = (e.clientY / window.innerHeight - 0.5) * 2;
+        }, { passive: true });
+
+        document.addEventListener('mouseleave', () => {
+            mouseTarget.x = 0;
+            mouseTarget.y = 0;
+        });
+
+        let bannerRafId = null;
+        let isBannerVisible = true;
+        let elapsed = 0;
+        let lastTime = performance.now();
+
+        function animateBanner(now) {
+            if (!isBannerVisible || document.hidden) {
+                bannerRafId = null;
+                return;
+            }
+
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+            elapsed += dt;
+
+            nextWanderIn -= dt;
+            if (nextWanderIn <= 0) pickNextWander();
+
+            // Framerate-independent exponential smoothing (ลื่นเท่ากันทั้ง 60Hz / 120Hz / 240Hz)
+            const wanderEase = 1 - Math.exp(-0.55 * dt);
+            wanderCurrent.x += (wanderTarget.x - wanderCurrent.x) * wanderEase;
+            wanderCurrent.y += (wanderTarget.y - wanderCurrent.y) * wanderEase;
+            wanderCurrent.scale += (wanderTarget.scale - wanderCurrent.scale) * wanderEase;
+            wanderCurrent.rot += (wanderTarget.rot - wanderCurrent.rot) * wanderEase;
+
+            const mouseEase = 1 - Math.exp(-2.6 * dt);
+            mouseSmooth.x += (mouseTarget.x - mouseSmooth.x) * mouseEase;
+            mouseSmooth.y += (mouseTarget.y - mouseSmooth.y) * mouseEase;
+
+            // คลื่นหลายความถี่แบบอตรรกยะ (Handheld Camera Breathing)
+            const waveX = Math.sin(elapsed * 0.23 + seeds[0]) * 0.42
+                + Math.sin(elapsed * 0.3718 + seeds[1]) * 0.24;
+            const waveY = Math.sin(elapsed * 0.19 + seeds[2]) * 0.32
+                + Math.cos(elapsed * 0.3141 + seeds[3]) * 0.18;
+            const waveScale = Math.sin(elapsed * 0.1618 + seeds[4]) * 0.008;
+            const waveRot = Math.sin(elapsed * 0.1414 + seeds[5]) * 0.14;
+            const waveOpacity = 0.83 + Math.sin(elapsed * 0.21 + seeds[6]) * 0.045;
+
+            // ระยะ Scroll Parallax เบาๆ เมื่อเริ่มเลื่อนหน้าลง
+            const headerH = heroHeader.offsetHeight || window.innerHeight;
+            const scrollRatio = Math.min(Math.max(window.scrollY / headerH, 0), 1);
+            const scrollOffsetY = scrollRatio * 4.5;
+
+            // Layer 1: พื้นหลัง (ระยะไกล — เคลื่อนสวนทิศเมาส์)
+            const bgX = wanderCurrent.x + waveX - mouseSmooth.x * 1.35;
+            const bgY = wanderCurrent.y + waveY - mouseSmooth.y * 0.9 + scrollOffsetY;
+            const bgScale = wanderCurrent.scale + waveScale;
+            const bgRot = wanderCurrent.rot + waveRot + mouseSmooth.x * 0.28;
+
+            heroBg.style.transform = `translate3d(${bgX.toFixed(3)}%, ${bgY.toFixed(3)}%, 0) scale(${bgScale.toFixed(4)}) rotate(${bgRot.toFixed(3)}deg)`;
+            heroBg.style.opacity = waveOpacity.toFixed(3);
+
+            // Layer 2: โลโก้ภาษาไทย (ระยะใกล้ — ลอยสวนมิติ 3D Parallax กับพื้นหลัง)
+            if (heroLogoImg) {
+                const logoFloatX = Math.sin(elapsed * 0.29 + seeds[7]) * 2.5;
+                const logoFloatY = Math.sin(elapsed * 0.43 + seeds[8]) * 4.5;
+                const logoScale = 1 + Math.sin(elapsed * 0.27 + seeds[9]) * 0.008;
+
+                const logoX = logoFloatX + mouseSmooth.x * 12;
+                const logoY = logoFloatY + mouseSmooth.y * 7 - scrollRatio * 18;
+                const logoRot = -mouseSmooth.x * 0.22;
+
+                heroLogoImg.style.transform = `translate3d(${logoX.toFixed(2)}px, ${logoY.toFixed(2)}px, 0) scale(${logoScale.toFixed(4)}) rotate(${logoRot.toFixed(3)}deg)`;
+            }
+
+            bannerRafId = requestAnimationFrame(animateBanner);
+        }
+
+        function startBannerLoop() {
+            if (bannerRafId !== null || !isBannerVisible || document.hidden) return;
+            lastTime = performance.now();
+            bannerRafId = requestAnimationFrame(animateBanner);
+        }
+
+        // หยุดทำงานอัตโนมัติเมื่อเลื่อนพ้นหน้าจอแบนเนอร์ (ประหยัด CPU/GPU)
+        if ('IntersectionObserver' in window) {
+            const bannerObserver = new IntersectionObserver((entries) => {
+                isBannerVisible = entries[0].isIntersecting;
+                if (isBannerVisible) {
+                    startBannerLoop();
+                } else if (bannerRafId !== null) {
+                    cancelAnimationFrame(bannerRafId);
+                    bannerRafId = null;
+                }
+            }, { threshold: 0 });
+            bannerObserver.observe(heroHeader);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (bannerRafId !== null) {
+                    cancelAnimationFrame(bannerRafId);
+                    bannerRafId = null;
+                }
+            } else if (isBannerVisible) {
+                startBannerLoop();
+            }
+        });
+
+        startBannerLoop();
+    }
+
     // --- ระบบแยกตัวอักษรสั่น (text_shaker) รองรับสระ/วรรณยุกต์ไทย ---
     if (!prefersReducedMotion) {
         document.querySelectorAll('.text_shaker').forEach((textContainer) => {

@@ -345,13 +345,14 @@ header {
 
     & .bg {
         position: absolute;
-        top: -20px;
-        left: -20px;
+        inset: -5%;
         width: 110%;
         height: 110%;
         object-fit: cover;
-        opacity: 0.8;
-        animation: smooth-vibrate-2 10s infinite linear;
+        opacity: 0.83;
+        transform: translate3d(0, 0, 0) scale(1.06);
+        transform-origin: center center;
+        will-change: transform, opacity;
     }
 
     & .logo {
@@ -360,10 +361,13 @@ header {
         position: absolute;
         top: 40%;
         left: 5%;
+        pointer-events: none;
 
         & img {
             width: clamp(22rem, 42vw, 40rem);
-            filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.788));
+            filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85));
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
         }
     }
 
@@ -1485,52 +1489,6 @@ header {
     /* ทำให้เราสามารถคลิกผ่าน canvas ไปยังเนื้อหาด้านล่างได้ */
 }
 
-@keyframes smooth-vibrate-2 {
-    0% {
-        transform: translate(0, 0);
-    }
-
-    10% {
-        transform: translate(-2px, 2px);
-    }
-
-    20% {
-        transform: translate(0px, 2px);
-    }
-
-    30% {
-        transform: translate(2px, -2px);
-    }
-
-    40% {
-        transform: translate(3px, 0px);
-    }
-
-    50% {
-        transform: translate(0px, 3px);
-    }
-
-    60% {
-        transform: translate(1px, 5px);
-    }
-
-    70% {
-        transform: translate(8px, 2px);
-    }
-
-    80% {
-        transform: translate(0px, 3px);
-    }
-
-    90% {
-        transform: translate(2px, 1px);
-    }
-
-    100% {
-        transform: translate(1px, 0);
-    }
-}
-
 @keyframes smooth-vibrate {
     0% {
         transform: translate(0, 0);
@@ -2078,6 +2036,7 @@ body {
     .letter,
     .detail-mod .text-topic,
     header .bg,
+    header .logo img,
     .noise-container,
     .area-l .detail .line {
         animation: none !important;
